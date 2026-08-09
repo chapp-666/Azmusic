@@ -1,0 +1,39 @@
+# ========== 日志 ==========
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ========== 依赖与构建产物 ==========
+node_modules/
+dist/
+dist-ssr/
+release/win-unpacked/
+release/*.blockmap
+release/builder-*.yml
+release/.icon-ico/
+
+# ========== 原生端工程缓存（可通过 npx cap sync 重新生成） ==========
+android/
+ios/
+
+# ========== 本地环境变量 / 机器配置 ==========
+.env
+.env.local
+*.local
+
+# ========== 编辑器 / 系统文件 ==========
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ========== 临时数据文件 ==========
+azdata_tmp.json
