@@ -10,14 +10,11 @@ pnpm-debug.log*
 node_modules/
 dist/
 dist-ssr/
-release/win-unpacked/
-release/*.blockmap
-release/builder-*.yml
-release/.icon-ico/
 
-# ========== 原生端工程缓存（可通过 npx cap sync 重新生成） ==========
+# ========== 其它端工程（本分支不包含） ==========
 android/
 ios/
+electron/
 
 # ========== 本地环境变量 / 机器配置 ==========
 .env
@@ -37,3 +34,5 @@ ios/
 
 # ========== 临时数据文件 ==========
 azdata_tmp.json
+http_data.json
+https_data.json

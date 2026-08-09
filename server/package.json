@@ -1,0 +1,9 @@
+{
+  "name": "azmusic-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "express": "^4.22.2",
+    "http-proxy-middleware": "^3.0.7"
+  }
+}
