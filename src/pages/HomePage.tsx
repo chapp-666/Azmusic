@@ -184,7 +184,7 @@ function AlbumCard({ album }: { album: any }) {
   return (
     <Link
       to={`/album/${album.id}`}
-      className="card-interactive group w-[160px] sm:w-[180px] flex-shrink-0 overflow-hidden"
+      className="card-interactive group w-[110px] sm:w-[180px] flex-shrink-0 overflow-hidden"
     >
       <div className="relative aspect-square overflow-hidden">
         <CoverArt src={album.cover} title={album.name} className="group-hover:scale-105 transition-transform duration-300" />

@@ -134,7 +134,7 @@ export function UserCenterPage() {
         )}
 
         {tab === "albums" && (
-          <div className="grid grid-cols-[repeat(auto-fill,160px)] sm:grid-cols-[repeat(auto-fill,180px)] gap-4">
+          <div className="grid grid-cols-3 sm:grid-cols-[repeat(auto-fill,180px)] gap-2 sm:gap-4">
             {favAlbums.length === 0 ? (
               <div className="col-span-full">
                 <EmptyFav type="专辑" />

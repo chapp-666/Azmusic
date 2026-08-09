@@ -117,7 +117,7 @@ export function CategoryPage() {
           <p>该分类下暂无专辑</p>
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,160px)] sm:grid-cols-[repeat(auto-fill,180px)] gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-[repeat(auto-fill,180px)] gap-2 sm:gap-4">
           {albums.map((album) => (
             <CategoryAlbumCard key={album.id} album={album} />
           ))}

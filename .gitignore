@@ -15,10 +15,13 @@ dist-ssr/
 android/
 ios/
 electron/
+dist-android/
+release/
 
 # ========== 本地环境变量 / 机器配置 ==========
 .env
 .env.local
+.env.android
 *.local
 
 # ========== 编辑器 / 系统文件 ==========
@@ -36,3 +39,8 @@ electron/
 azdata_tmp.json
 http_data.json
 https_data.json
+newdata.json
+
+# ========== 根目录构建副本（public/ 下为正式文件） ==========
+/EDIX.ttf
+/favicon.svg

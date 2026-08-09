@@ -4,6 +4,7 @@
 //   GET  /api/azmusic/data     返回全量数据 {albums, artists, announcements}
 //   PUT  /api/azmusic/data     覆盖保存全量数据（管理端每次改动后同步）
 //   DELETE /api/azmusic/data   清空数据（恢复出厂，管理端"重置"用）
+//   POST /api/azmusic/play-count  歌曲播放量自增(body: {trackId})，热门榜单据此实时排序
 //   PUT  /api/azmusic/audio/temp/:id   上传音频到临时文件夹(先落 temp)
 //   GET  /api/azmusic/audio/temp/:id   读取临时音频(可选预览)
 //   DELETE /api/azmusic/audio/temp/:id 删除临时音频(清理)
@@ -30,7 +31,9 @@ const AUDIO_DIR = path.join(DATA_DIR, "audio");
 // 临时音频目录:上传先落临时,AI 整理后再 commit 转移进入正式目录
 const TEMP_DIR = path.join(DATA_DIR, "audio-temp");
 // 允许的前端来源（逗号分隔）
-const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || "http://192.168.101.69:3006")
+// 说明: https://localhost 是 Capacitor Android WebView(androidScheme=https)的页面来源,
+// 后端必须放行,否则手机端跨源 fetch 会被浏览器拦截(有 UI 但数据加载失败)。
+const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || "http://192.168.101.69:3006,https://localhost")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
@@ -247,6 +250,51 @@ const server = http.createServer(async (req, res) => {
       }
     } catch (e) {
       console.error("[AZMUSIC] 接口错误:", e.message);
+      return sendJson(res, 500, { error: "服务器内部错误" }, allowedOrigin);
+    }
+  }
+
+  // 播放量自增接口: POST /api/azmusic/play-count  body: {trackId}
+  // 热门歌曲榜单据此实时排序(播放一次自增一次并持久化)
+  if (req.method === "POST" && url.pathname === "/api/azmusic/play-count") {
+    try {
+      const raw = await readBody(req);
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (e) {
+        return sendJson(res, 400, { error: "JSON 格式错误" }, allowedOrigin);
+      }
+      const trackId = String(parsed?.trackId || "").trim();
+      if (!trackId) {
+        return sendJson(res, 400, { error: "缺少 trackId" }, allowedOrigin);
+      }
+      const data = readData();
+      if (!data) {
+        return sendJson(res, 404, { error: "暂无数据" }, allowedOrigin);
+      }
+      // 在全部专辑中查找歌曲并自增播放量
+      let found = false;
+      let playCount = 0;
+      for (const album of Array.isArray(data.albums) ? data.albums : []) {
+        if (!Array.isArray(album.tracks)) continue;
+        for (const track of album.tracks) {
+          if (track && track.id === trackId) {
+            track.playCount = (Number(track.playCount) || 0) + 1;
+            playCount = track.playCount;
+            found = true;
+            break;
+          }
+        }
+        if (found) break;
+      }
+      if (!found) {
+        return sendJson(res, 404, { error: "歌曲不存在" }, allowedOrigin);
+      }
+      writeData(data);
+      return sendJson(res, 200, { ok: true, trackId, playCount }, allowedOrigin);
+    } catch (e) {
+      console.error("[AZMUSIC] 播放量自增错误:", e.message);
       return sendJson(res, 500, { error: "服务器内部错误" }, allowedOrigin);
     }
   }

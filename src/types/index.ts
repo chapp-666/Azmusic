@@ -9,6 +9,7 @@ export interface Track {
   audioUrl: string; // 音频文件路径(用户放入 public/assets/albums/<albumId>/)
   fileId?: string; // IndexedDB 本地文件 id(批量导入的歌曲),存在时优先于 audioUrl
   cover: string; // 封面 URL,为空时使用渐变占位封面
+  playCount?: number; // 站内播放量(热门榜单排序依据,服务器实时累计)
 }
 
 export interface Album {

@@ -36,6 +36,7 @@ interface ImportResult {
   newArtists: number;
   uploadFailed: number;
   commitFailed: number;
+  skipped: number;
 }
 
 const ACCEPT = ".mp3,.flac,.m4a,.ogg,.wav,.aac";
@@ -267,6 +268,7 @@ export function ImportSongsModal({ isOpen, onClose }: ImportSongsModalProps) {
     let newArtists = 0;
     let imported = 0;
     let uploadFailed = 0;
+    let skipped = 0;
     const newAlbumIds: string[] = []; // 本次新建专辑(AI 整理用)
     const uploadedIds: string[] = []; // 已上传到服务器临时文件夹的音频
 
@@ -274,7 +276,13 @@ export function ImportSongsModal({ isOpen, onClose }: ImportSongsModalProps) {
       const title = item.title.trim() || item.fileName.replace(/\.[^.]+$/, "");
       const artistNames = splitArtists(item.artist); // 可能多个歌手
       const displayArtist = artistNames.join(" / "); // 展示用(如 "A / B")
-      const albumName = item.album.trim() || "未命名专辑";
+      const albumName = item.album.trim();
+
+      // 歌手或专辑信息缺失时跳过,杜绝生成"未知歌手/未命名专辑"占位数据
+      if (artistNames.length === 0 || !albumName) {
+        skipped++;
+        continue;
+      }
 
       // 匹配/创建每个歌手(各自独立建档,不合并成 "A/B")
       const artistRecs: Array<{ id: string; name: string }> = [];
@@ -399,7 +407,7 @@ export function ImportSongsModal({ isOpen, onClose }: ImportSongsModalProps) {
       commitFailed = commitResult.failed;
     }
 
-    setResult({ imported, newAlbums, newArtists, uploadFailed, commitFailed });
+    setResult({ imported, newAlbums, newArtists, uploadFailed, commitFailed, skipped });
     setStep("done");
   };
 

@@ -8,6 +8,9 @@ const OAUTH_AUTHORIZE_BASE = "https://azapplogin.azayu.top";
 const OAUTH_CLIENT_ID = "azmusic";
 // Electron 桌面端使用自定义协议回调,浏览器使用 https 回调
 const IS_ELECTRON = typeof navigator !== "undefined" && navigator.userAgent.includes("Electron");
+// Capacitor 原生应用(安卓/iOS):应用内 WebView 直接导航,授权后回跳 https://localhost 由本地服务器接管
+const IS_CAPACITOR =
+  typeof window !== "undefined" && !!(window as any).Capacitor?.isNativePlatform?.();
 // 授权完成后回调地址:桌面端 azmusic:// 唤起应用,浏览器 https 回调
 const OAUTH_REDIRECT_URI = IS_ELECTRON
   ? "azmusic://oauth/callback"
@@ -43,8 +46,14 @@ export function LoginPage() {
             href={OAUTH_AUTHORIZE_URL}
             onClick={(e) => {
               e.preventDefault();
-              // 桌面端在系统浏览器打开授权页(浏览器登录),Web 端打开新标签
-              window.open(OAUTH_AUTHORIZE_URL, "_blank", "noopener");
+              if (IS_CAPACITOR) {
+                // 应用内 WebView 直接导航到授权页,授权完成后 302 回跳 https://localhost/oauth/callback
+                // 由 Capacitor 本地服务器接管并加载 OAuthCallback 页面,避免系统浏览器无法访问 localhost
+                window.location.href = OAUTH_AUTHORIZE_URL;
+              } else {
+                // 桌面端在系统浏览器打开授权页(浏览器登录),Web 端打开新标签
+                window.open(OAUTH_AUTHORIZE_URL, "_blank", "noopener");
+              }
             }}
             className="w-full flex items-center justify-center gap-2 py-3 rounded-full bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold transition-colors"
           >

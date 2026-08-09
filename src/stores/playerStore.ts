@@ -3,6 +3,30 @@ import type { Track } from "@/types";
 import { getPlayableBlobUrl } from "@/utils/fileStorage";
 import { useAlbumStore } from "@/stores/albumStore";
 
+// AZMUSIC 数据后端地址(与 albumStore 一致,走前端代理)
+const DATA_API_BASE = import.meta.env.VITE_DATA_URL || "";
+
+// 播放量上报去重:同一首歌 60 秒内只报一次,避免暂停/恢复刷量
+let lastReportedTrackId = "";
+let lastReportedAt = 0;
+async function reportPlayCount(trackId: string) {
+  const now = Date.now();
+  if (trackId === lastReportedTrackId && now - lastReportedAt < 60_000) return;
+  lastReportedTrackId = trackId;
+  lastReportedAt = now;
+  try {
+    await fetch(`${DATA_API_BASE}/api/azmusic/play-count`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ trackId }),
+    });
+    // 乐观更新本地播放量,热门榜单即时刷新
+    useAlbumStore.getState().incrementTrackPlayCount(trackId);
+  } catch {
+    /* ignore:上报失败不影响播放 */
+  }
+}
+
 interface PlayerState {
   currentTrack: Track | null;
   playlist: Track[];
@@ -17,6 +41,7 @@ interface PlayerState {
   audioElement: HTMLAudioElement | null;
   isPlayerVisible: boolean;
   clickPosition: { x: number; y: number } | null;
+  showFullPlayer: boolean;
 
   play: (track: Track, clickPosition?: { x: number; y: number }) => void;
   playAll: (tracks: Track[], clickPosition?: { x: number; y: number }) => void;
@@ -40,6 +65,8 @@ interface PlayerState {
   cleanupAudio: () => void;
   showPlayer: () => void;
   hidePlayer: () => void;
+  toggleFullPlayer: () => void;
+  setFullPlayer: (show: boolean) => void;
 }
 
 /** 设置播放源:本地缓存优先,缺失则直接用服务器 URL 流式播放(不整首下载),否则用 audioUrl */
@@ -72,6 +99,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   audioElement: null,
   isPlayerVisible: false,
   clickPosition: null,
+  showFullPlayer: false,
 
   play: (track, clickPosition) => {
     const { audioElement, playlist } = get();
@@ -281,7 +309,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         useAlbumStore.getState().updateTrackDuration(currentTrack.id, Math.round(realDuration));
       }
     });
-    audio.addEventListener("play", () => set({ isPlaying: true }));
+    audio.addEventListener("play", () => {
+      set({ isPlaying: true });
+      // 播放量上报(含 play/playAll/next/prev/恢复播放,60 秒内同曲去重)
+      const track = get().currentTrack;
+      if (track) reportPlayCount(track.id);
+    });
     audio.addEventListener("pause", () => set({ isPlaying: false }));
     audio.addEventListener("ended", () => {
       const { repeatMode, currentTrack, audioElement } = get();
@@ -307,4 +340,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   showPlayer: () => set({ isPlayerVisible: true }),
   hidePlayer: () => set({ isPlayerVisible: false }),
+  toggleFullPlayer: () => set((state) => ({ showFullPlayer: !state.showFullPlayer })),
+  setFullPlayer: (show) => set({ showFullPlayer: show }),
 }));

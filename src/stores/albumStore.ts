@@ -125,6 +125,7 @@ interface AlbumStore {
   getTopAlbums: (limit?: number) => Album[];
   getAlbumsByCategory: (category: string, limit?: number) => Album[];
   getAllCategories: () => string[];
+  incrementTrackPlayCount: (trackId: string) => void;
 
   // ===== 管理后台方法 =====
   addAlbum: (data: Album) => void;
@@ -264,14 +265,38 @@ export const useAlbumStore = create<AlbumStore>((set, get) => {
       return get().artists.filter((a) => a.name.toLowerCase().includes(kw));
     },
 
-    // 热门歌曲:按专辑热度 + 专辑内曲目顺序综合排序
+    // 热门歌曲:按站内播放量(playCount)倒序,无播放量按所属专辑热度兜底
     getHotTracks: (limit = 20) => {
       const { albums } = get();
       const ranked = [...albums]
         .filter((a) => a.isPublished)
-        .sort((a, b) => b.popularity - a.popularity);
-      const tracks = ranked.flatMap((album) => album.tracks);
-      return tracks.slice(0, limit);
+        .flatMap((album) =>
+          album.tracks.map((t) => ({
+            ...t,
+            playCount: t.playCount || 0,
+            popularity: album.popularity || 0,
+          })),
+        )
+        .sort(
+          (a, b) =>
+            (b.playCount || 0) - (a.playCount || 0) ||
+            (b.popularity || 0) - (a.popularity || 0),
+        );
+      return ranked.slice(0, limit);
+    },
+
+    // 播放量本地自增(服务器上报成功后乐观更新,榜单实时刷新)
+    incrementTrackPlayCount: (trackId) => {
+      set((state) => {
+        const bump = (t: Track) => (t.id === trackId ? { ...t, playCount: (t.playCount || 0) + 1 } : t);
+        return {
+          tracks: state.tracks.map(bump),
+          albums: state.albums.map((album) => ({
+            ...album,
+            tracks: album.tracks.map(bump),
+          })),
+        };
+      });
     },
 
     // 新专辑:按创建时间倒序
@@ -426,6 +451,8 @@ export const useAlbumStore = create<AlbumStore>((set, get) => {
 
       for (const artist of artists) {
         const names = splitArtists(artist.name);
+        // 无歌手名(占位/空)直接剔除,杜绝"未知歌手"类数据
+        if (names.length === 0) continue;
         if (names.length > 1) split += names.length - 1;
 
         // 主歌手 = 拆分后第一位(专辑/歌曲归属)

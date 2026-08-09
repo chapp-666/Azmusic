@@ -156,7 +156,7 @@ export function ArtistPage() {
           <h2 className="text-lg font-bold text-surface-900">全部专辑</h2>
           <span className="text-xs text-surface-400">{artist.albums.length} 张</span>
         </div>
-        <div className="grid grid-cols-[repeat(auto-fill,160px)] sm:grid-cols-[repeat(auto-fill,180px)] gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-[repeat(auto-fill,180px)] gap-2 sm:gap-4">
           {displayedAlbums.map((album) => (
             <Link key={album.id} to={`/album/${album.id}`} className="card-interactive group overflow-hidden">
               <div className="relative aspect-square overflow-hidden">

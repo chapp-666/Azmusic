@@ -51,7 +51,7 @@ export function AlbumListPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fill,160px)] sm:grid-cols-[repeat(auto-fill,180px)] gap-4">
+      <div className="grid grid-cols-3 sm:grid-cols-[repeat(auto-fill,180px)] gap-2 sm:gap-4">
         {albums.map((album) => (
           <div key={album.id} className="card-interactive group overflow-hidden">
             <Link to={`/album/${album.id}`} className="block">

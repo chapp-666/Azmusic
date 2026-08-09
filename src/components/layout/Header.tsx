@@ -54,9 +54,9 @@ export function Header() {
           <img
             src="/favicon.svg"
             alt="AZMUSIC"
-            className="w-9 h-9 rounded-xl group-hover:scale-105 transition-transform"
+            className="w-8 h-8 rounded-xl group-hover:scale-105 transition-transform"
           />
-          <span className="text-xl font-bold gradient-text tracking-tight brand-font">AZMUSIC</span>
+          <span className="text-lg font-bold gradient-text tracking-tight brand-font">AZMUSIC</span>
         </Link>
 
         {/* 导航 */}
@@ -96,7 +96,7 @@ export function Header() {
         {/* 搜索(桌面端显示输入框) */}
         <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md ml-auto">
           <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-surface-400" />
             <input
               type="text"
               value={keyword}
@@ -107,21 +107,22 @@ export function Header() {
           </div>
         </form>
 
-        {/* 用户区 */}
-        <div className="flex items-center gap-2 flex-shrink-0" ref={dropdownRef}>
+        {/* 用户区:整个靠右,手机端搜索按钮在头像左侧 */}
+        <div className="flex items-center gap-2 flex-shrink-0 ml-auto md:ml-0" ref={dropdownRef}>
           {/* 手机端搜索图标(在头像左侧,点击跳转搜索页) */}
           <button
             onClick={() => navigate("/search")}
             aria-label="搜索"
             className="md:hidden p-2 rounded-full text-surface-600 hover:text-primary-600 hover:bg-surface-100 transition-colors"
           >
-            <Search className="w-5 h-5" />
+            <Search className="w-[18px] h-[18px]" />
           </button>
           {isLoggedIn && user ? (
             <div className="relative">
               <button
                 onClick={() => setShowDropdown((v) => !v)}
-                className="flex items-center gap-2 py-1.5 pl-1.5 pr-3 rounded-full hover:bg-surface-100 transition-colors"
+                title={user.nickname}
+                className="flex items-center py-1 pl-1 pr-1 rounded-full hover:bg-surface-100 transition-colors"
               >
                 <img
                   src={user.avatar || "/favicon.svg"}
@@ -131,9 +132,6 @@ export function Header() {
                     (e.target as HTMLImageElement).src = "/favicon.svg";
                   }}
                 />
-                <span className="text-sm font-medium text-surface-800 max-w-[80px] truncate hidden sm:block">
-                  {user.nickname}
-                </span>
               </button>
 
               {showDropdown && (
@@ -203,7 +201,7 @@ export function Header() {
             to={item.to}
             end={item.to === "/"}
             className={({ isActive }) =>
-              `px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+              `px-2.5 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap ${
                 isActive
                   ? "text-primary-600 bg-primary-50"
                   : "text-surface-600"
@@ -217,7 +215,7 @@ export function Header() {
           to="/user"
           end
           className={({ isActive }) =>
-            `px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+            `px-2.5 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap ${
               isActive ? "text-primary-600 bg-primary-50" : "text-surface-600"
             }`
           }

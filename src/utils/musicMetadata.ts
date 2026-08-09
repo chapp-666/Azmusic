@@ -33,7 +33,8 @@ const AUDIO_EXT = /\.(mp3|flac|m4a|ogg|wav|aac|wma)$/i;
  */
 export function splitArtists(artistStr: string): string[] {
   const raw = (artistStr || "").trim();
-  if (!raw) return ["未知歌手"];
+  // 无歌手信息时返回空数组,由调用方决定跳过导入,杜绝"未知歌手"占位数据
+  if (!raw) return [];
   const normalized = raw
     // feat. / ft. / featuring 统一视为分隔
     .replace(/\s*feat(?:uring)?\.?\s*/gi, " / ")
@@ -192,7 +193,7 @@ export async function searchAlbumInfo(
     // artworkUrl100 -> 600x600 高清封面
     const coverUrl = (hit.artworkUrl100 || "").replace("100x100", "600x600");
     return {
-      name: hit.collectionName || albumName.trim() || "未命名专辑",
+      name: hit.collectionName || albumName.trim() || "",
       artist: hit.artistName || artistName.trim() || "",
       coverUrl,
       releaseDate: (hit.releaseDate || "").slice(0, 10),
@@ -217,7 +218,7 @@ export async function searchAlbumByTrack(
     const hit = results[0];
     const coverUrl = (hit.artworkUrl100 || "").replace("100x100", "600x600");
     return {
-      name: hit.collectionName || "未命名专辑",
+      name: hit.collectionName || "",
       artist: hit.artistName || artist.trim() || "",
       coverUrl,
       releaseDate: (hit.releaseDate || "").slice(0, 10),

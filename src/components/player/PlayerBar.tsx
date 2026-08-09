@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef } from "react";
 import {
   Play,
   Pause,
@@ -16,7 +16,14 @@ import { usePlayerStore, useUserStore } from "@/stores";
 import { formatTime } from "@/lib/utils";
 import { CoverArt } from "@/components/common/CoverArt";
 import { PlaylistModal } from "./PlaylistModal";
+import { FullPlayer } from "./FullPlayer";
 
+/**
+ * 底部播放栏
+ * - 桌面端(md+):原版宽版播放器(歌曲信息 + 控制区 + 进度条 + 收藏/音量/列表)
+ * - 移动端(<md):60px 网易云风格迷你栏(封面 + 歌名/歌手 + 播放/列表,进度条内嵌顶部)
+ * - 点击封面/歌名区域打开全屏(弹出式)播放页
+ */
 export function PlayerBar() {
   const {
     currentTrack,
@@ -29,7 +36,6 @@ export function PlayerBar() {
     repeatMode,
     showPlaylist,
     isPlayerVisible,
-    clickPosition,
     togglePlay,
     next,
     prev,
@@ -39,6 +45,7 @@ export function PlayerBar() {
     toggleShuffle,
     toggleRepeat,
     toggleShowPlaylist,
+    setFullPlayer,
   } = usePlayerStore();
 
   const { user, isLoggedIn, addFavoriteTrack, removeFavoriteTrack } = useUserStore();
@@ -54,16 +61,6 @@ export function PlayerBar() {
   };
 
   const progressRef = useRef<HTMLDivElement>(null);
-  const [isAnimating, setIsAnimating] = useState(false);
-
-  // 播放器从隐藏变为显示时执行展开动画
-  useEffect(() => {
-    if (isPlayerVisible && clickPosition) {
-      setIsAnimating(true);
-      const timer = setTimeout(() => setIsAnimating(false), 300);
-      return () => clearTimeout(timer);
-    }
-  }, [isPlayerVisible, clickPosition]);
 
   const handleProgressClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!progressRef.current || !duration) return;
@@ -73,65 +70,36 @@ export function PlayerBar() {
   };
 
   const progress = duration ? (currentTime / duration) * 100 : 0;
+  const repeatIcon = repeatMode === "one" ? <Repeat1 className="w-4 h-4" /> : <Repeat className="w-4 h-4" />;
 
   // 未播放时仅渲染播放列表弹窗
   if (!isPlayerVisible || !currentTrack) {
     return <PlaylistModal isOpen={showPlaylist} onClose={toggleShowPlaylist} />;
   }
 
-  // 从点击位置展开的动画样式
-  const getAnimationStyles = () => {
-    if (!isAnimating || !clickPosition) {
-      return { transform: "translateY(0)", opacity: 1 };
-    }
-    const windowHeight = window.innerHeight;
-    const startY = clickPosition.y;
-    const endY = windowHeight - 100;
-    const startX = clickPosition.x;
-    const endX = window.innerWidth / 2;
-    return {
-      transform: `translate(${endX - startX}px, ${endY - startY}px)`,
-      opacity: 1,
-      transition: "transform 0.3s ease-out, opacity 0.3s ease-out",
-    };
-  };
-
-  const repeatIcon = repeatMode === "one" ? <Repeat1 className="w-4 h-4" /> : <Repeat className="w-4 h-4" />;
-
   return (
     <>
-      <div
-        className="fixed bottom-0 left-0 right-0 z-50 px-4 pb-3"
-        style={getAnimationStyles()}
-      >
-        {/* 玻璃态容器 */}
+      {/* ===== 桌面端:原版宽版播放器 (md+) ===== */}
+      <div className="hidden md:block fixed bottom-0 left-0 right-0 z-50 px-4 pb-3">
         <div
           className="max-w-5xl mx-auto rounded-2xl shadow-2xl overflow-hidden relative"
           style={{
-            background: "linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%)",
+            background: "linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.75) 100%)",
             backdropFilter: "blur(40px) saturate(150%)",
             WebkitBackdropFilter: "blur(40px) saturate(150%)",
-            border: "1px solid rgba(255, 255, 255, 0.25)",
+            border: "1px solid rgba(255, 255, 255, 0.6)",
             boxShadow:
-              "0 8px 32px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.15) inset, 0 1px 0 rgba(255, 255, 255, 0.2) inset",
+              "0 8px 32px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.5) inset, 0 1px 0 rgba(255, 255, 255, 0.7) inset",
           }}
         >
-          {/* 玻璃高光 */}
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background: "linear-gradient(135deg, rgba(255, 255, 255, 0.25) 0%, transparent 50%, transparent 100%)",
-            }}
-          />
-
           <div className="relative z-10">
             <div className="px-5 py-3">
               <div className="flex items-center gap-5">
-                {/* 歌曲信息 */}
-                <div className="flex items-center gap-3 min-w-0 w-56 flex-shrink-0 hidden sm:flex">
-                  <div className="relative w-12 h-12 rounded-xl overflow-hidden shadow-lg flex-shrink-0">
+                {/* 歌曲信息(点击封面打开播放页) */}
+                <div className="flex items-center gap-3 min-w-0 w-56 flex-shrink-0">
+                  <button onClick={() => setFullPlayer(true)} className="relative w-12 h-12 rounded-xl overflow-hidden shadow-lg flex-shrink-0 group cursor-pointer">
                     <CoverArt src={currentTrack.cover} title={currentTrack.name} />
-                  </div>
+                  </button>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-surface-900 truncate">{currentTrack.name}</p>
                     <p className="text-xs text-surface-500 truncate">{currentTrack.artist}</p>
@@ -206,7 +174,7 @@ export function PlayerBar() {
                 </div>
 
                 {/* 右侧:收藏 + 音量 + 播放列表 */}
-                <div className="flex items-center gap-2 flex-shrink-0 hidden sm:flex">
+                <div className="flex items-center gap-2 flex-shrink-0">
                   <button
                     onClick={handleFav}
                     title={isFav ? "取消收藏" : "收藏"}
@@ -247,7 +215,68 @@ export function PlayerBar() {
         </div>
       </div>
 
+      {/* ===== 移动端:60px 网易云风格迷你栏 (<md) ===== */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50">
+        {/* 顶部内嵌进度条(整条可点击跳转) */}
+        <div
+          ref={progressRef}
+          onClick={handleProgressClick}
+          className="relative h-[3px] bg-surface-200/70 cursor-pointer"
+        >
+          <div
+            className="absolute left-0 top-0 h-full bg-gradient-to-r from-primary-400 to-primary-600"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+
+        {/* 60px 播放栏主体 */}
+        <div
+          className="h-[60px] flex items-center px-4"
+          style={{
+            background: "rgba(255, 255, 255, 0.92)",
+            backdropFilter: "blur(20px) saturate(150%)",
+            WebkitBackdropFilter: "blur(20px) saturate(150%)",
+            borderTop: "1px solid rgba(0, 0, 0, 0.06)",
+          }}
+        >
+          {/* 左侧:封面 + 歌名/歌手,点击打开播放页 */}
+          <button
+            onClick={() => setFullPlayer(true)}
+            className="flex items-center gap-3 flex-1 min-w-0 text-left group"
+          >
+            <div className="relative w-11 h-11 rounded-full overflow-hidden shadow-md flex-shrink-0">
+              <CoverArt src={currentTrack.cover} title={currentTrack.name} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-surface-900 truncate">{currentTrack.name}</p>
+              <p className="text-xs text-surface-500 truncate mt-0.5">{currentTrack.artist}</p>
+            </div>
+          </button>
+
+          {/* 右侧:播放/暂停 + 列表 */}
+          <div className="flex items-center gap-1 flex-shrink-0">
+            <button
+              onClick={togglePlay}
+              title={isPlaying ? "暂停" : "播放"}
+              className="w-10 h-10 rounded-full flex items-center justify-center text-surface-800 hover:bg-surface-100 active:scale-95 transition-all"
+            >
+              {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+            </button>
+            <button
+              onClick={toggleShowPlaylist}
+              title="播放列表"
+              className="p-2 rounded-full text-surface-600 hover:bg-surface-100 active:scale-95 transition-colors"
+            >
+              <ListMusic className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
       <PlaylistModal isOpen={showPlaylist} onClose={toggleShowPlaylist} />
+
+      {/* 弹出式播放页(点击封面打开,非全屏) */}
+      <FullPlayer />
     </>
   );
 }

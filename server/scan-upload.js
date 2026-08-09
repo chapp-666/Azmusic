@@ -134,7 +134,7 @@ async function main() {
   for (const p of parsed) {
     const it = await searchItunes(p.title, p.artist.split(" / ")[0].trim());
     if (it) {
-      if (!p.album || p.album === "未命名专辑") p.album = it.album || "未命名专辑";
+      if (!p.album || p.album === "未命名专辑") p.album = it.album || "";
       p.cover = it.cover || "";
       p.releaseDate = it.releaseDate || "";
     }
@@ -187,7 +187,13 @@ async function main() {
     const sameName = parsed.slice(0, i).some((q) => q.file === p.file);
     if (sameName) continue;
 
-    const mainArtist = (p.artist || "未知歌手").split(" / ")[0].trim();
+    const mainArtist = (p.artist || "").split(" / ")[0].trim();
+    const albumName = p.album || "";
+    // 歌手或专辑信息缺失时跳过该文件,杜绝生成"未知歌手/未命名专辑"占位数据
+    if (!mainArtist || !albumName) {
+      console.warn("  跳过(缺少歌手或专辑信息):", p.file);
+      continue;
+    }
     if (!artistsMap.has(mainArtist)) {
       artistsMap.set(mainArtist, {
         id: `artist-${ts}-${artistsMap.size}`,
@@ -198,8 +204,6 @@ async function main() {
       });
     }
     const artistRec = artistsMap.get(mainArtist);
-
-    const albumName = p.album || "未命名专辑";
     const key = `${albumName}::${artistRec.id}`;
     let albumRec = albumKey.get(key);
     if (!albumRec) {
