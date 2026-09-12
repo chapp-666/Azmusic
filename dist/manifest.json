@@ -1,0 +1,17 @@
+{
+  "name": "AZMUSIC - 大众音乐平台",
+  "short_name": "AZMUSIC",
+  "description": "AZMUSIC 大众音乐平台 - 发现好音乐",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#7c3aed",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
